@@ -7,6 +7,15 @@ import { HELP } from './help.js'
 import { disableColor, out } from './output.js'
 import { VERSION } from './version.js'
 
+// Node 18 warns that the File it builds for an image upload is experimental. That's Node talking to
+// developers, not something a person posting from their terminal should see.
+const emitWarning = process.emitWarning.bind(process)
+process.emitWarning = ((warning: string | Error, ...rest: unknown[]) => {
+  const type = typeof rest[0] === 'string' ? rest[0] : (rest[0] as { type?: string } | undefined)?.type
+  if (type === 'ExperimentalWarning' || (warning instanceof Error && warning.name === 'ExperimentalWarning')) return
+  return (emitWarning as (...args: unknown[]) => void)(warning, ...rest)
+}) as typeof process.emitWarning
+
 type Handler = (args: string[]) => Promise<number | void>
 
 const COMMANDS: Record<string, Handler> = {

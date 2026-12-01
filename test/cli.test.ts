@@ -577,3 +577,16 @@ describe('color', () => {
     expect((await run(['posts', 'get', 'pst_1', '--no-color'], { env: { ...env, FORCE_COLOR: '1' } })).stdout).not.toContain('\x1b[')
   })
 })
+
+describe('warnings', () => {
+  it('never shows Node experimental warnings to people', async () => {
+    const { spawnSync } = await import('node:child_process')
+    const { fileURLToPath } = await import('node:url')
+    const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+    // Load the CLI, then raise an experimental warning the way Node 18 does for File.
+    const script = `process.argv=[process.argv[0], ${JSON.stringify(cli)}, '--version']; await import(${JSON.stringify(cli)}); process.emitWarning('buffer.File is an experimental feature', 'ExperimentalWarning'); process.emitWarning('kept', 'DeprecationWarning')`
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8' })
+    expect(r.stderr).not.toContain('ExperimentalWarning')
+    expect(r.stderr).toContain('DeprecationWarning')
+  })
+})
