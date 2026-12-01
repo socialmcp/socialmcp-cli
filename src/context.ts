@@ -35,13 +35,37 @@ export interface Parsed {
 
 /** Parse a command's arguments (its own flags plus the global ones). Unknown flags are a usage error. */
 export function parse(args: string[], options: Options, command: string): Parsed {
+  const all: Options = { ...GLOBAL_OPTIONS, ...options }
   try {
-    const r = parseArgs({ args, options: { ...GLOBAL_OPTIONS, ...options }, allowPositionals: true, strict: true, tokens: true })
+    const r = parseArgs({ args: joinDashValues(args, all), options: all, allowPositionals: true, strict: true, tokens: true })
     return r as unknown as Parsed
   } catch (e) {
     const msg = ((e as Error).message || String(e)).replace(/^TypeError \[\w+\]: /, '').split('\n')[0]
     throw usage(msg, `Run \`socialmcp ${command} --help\` to see what it takes.`)
   }
+}
+
+/**
+ * parseArgs refuses a value that starts with "-" after a space (`--from -7d`, `--part "-50% off"`). A dash
+ * followed by a digit is never a flag, so such values are joined to their flag (`--from=-7d`).
+ */
+function joinDashValues(args: string[], options: Options): string[] {
+  const takesValue = new Set(
+    Object.entries(options)
+      .filter(([, o]) => o.type === 'string')
+      .flatMap(([name, o]) => [`--${name}`, ...(o.short ? [`-${o.short}`] : [])]),
+  )
+  const out: string[] = []
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]
+    if (a === '--') {
+      out.push(...args.slice(i))
+      break
+    }
+    if (takesValue.has(a) && /^-\d/.test(args[i + 1] ?? '')) out.push(a.startsWith('--') ? `${a}=${args[++i]}` : `${a}${args[++i]}`)
+    else out.push(a)
+  }
+  return out
 }
 
 /** Which key and API to use. A flag beats the environment, which beats the saved login. */

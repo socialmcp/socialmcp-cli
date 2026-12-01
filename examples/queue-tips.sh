@@ -9,7 +9,7 @@ socialmcp slots set "09:00 mon-fri"
 
 while IFS= read -r tip; do
   [ -z "$tip" ] && continue
-  id=$(socialmcp post "$tip" --next --quiet)
+  id=$(socialmcp post --next --quiet -- "$tip") # after --, a tip may start with "-"
   echo "queued $id"
 done < "${1:-tips.txt}"
 

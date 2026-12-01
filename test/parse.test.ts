@@ -17,6 +17,12 @@ describe('parseWhen', () => {
     expect(() => at('2030-02-30T09:00')).toThrow("Can't read")
   })
 
+  it('refuses dates and times that do not exist instead of rolling them over', () => {
+    for (const bad of ['2030-02-30T09:00:00Z', '2030-02-29T09:00+01:00', '2030-04-31T09:00Z', '2030-01-05T09:60:00Z', '2030-01-05 10:75', '2030-13-01T09:00Z', '2030-01-05T24:30Z'])
+      expect(() => at(bad), bad).toThrow("Can't read")
+    expect(at('2028-02-29T09:00:00Z')).toBe('2028-02-29T09:00:00.000Z') // a leap year
+  })
+
   it('reads relative times', () => {
     expect(at('+30m')).toBe('2030-01-02T09:45:00.000Z')
     expect(at('+2h')).toBe('2030-01-02T11:15:00.000Z')

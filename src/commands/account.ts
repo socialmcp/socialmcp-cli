@@ -32,7 +32,7 @@ export async function listNetworks(args: string[]): Promise<void> {
 
 /** Account ids from --account and --network (all connected accounts when neither is given). */
 async function pickAccounts(social: SocialMCP, values: Record<string, any>, all: boolean): Promise<{ ids: string[] | undefined; accounts: Account[] }> {
-  const ids = list(values.account)
+  const ids = list(values.account, 'account')
   const nets = networks(values.network)
   if (!nets.length && (ids.length || !all)) return { ids: ids.length ? ids : undefined, accounts: [] }
   const accounts = await social.accounts.list()
@@ -48,9 +48,9 @@ const ACCOUNT_FLAGS = {
 
 export async function listSlots(args: string[]): Promise<void> {
   const { values } = parse(args, ACCOUNT_FLAGS, 'slots list')
-  let accounts = await (await client(g(values))).accounts.list()
-  const ids = list(values.account)
+  const ids = list(values.account, 'account')
   const nets = networks(values.network)
+  let accounts = await (await client(g(values))).accounts.list()
   accounts = accounts.filter((a) => (!ids.length || ids.includes(a.id)) && (!nets.length || nets.includes(a.network)))
   if (values.json) return json(accounts.map((a) => ({ accountId: a.id, network: a.network, username: a.username, postingTimes: a.postingTimes })))
   if (!accounts.length) return out(c.dim('No matching accounts.'))
@@ -128,12 +128,13 @@ export async function open(args: string[]): Promise<void> {
           ? target
           : `/app?post=${encodeURIComponent(target)}`
   const link = await (await client(g(values))).loginLinks.create({ path })
-  await showLink(link, values, target && !target.startsWith('/') && target !== 'settings' ? `post ${target}` : 'the dashboard')
+  await showLink(link, values, path.startsWith('/app?post=') ? `post ${target}` : 'the dashboard')
 }
 
 export async function connect(args: string[]): Promise<void> {
   const { values, positionals } = parse(args, { print: { type: 'boolean' } }, 'accounts connect')
   if (positionals.length !== 1) throw usage('Name one network: socialmcp accounts connect x')
+  if (!positionals[0].trim()) throw usage('Name one network: socialmcp accounts connect x')
   const [network] = networks(positionals)
   const link = await (await client(g(values))).accounts.connect(network)
   await showLink(link, values, `the page to connect ${networkName(network)}`)

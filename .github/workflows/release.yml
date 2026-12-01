@@ -30,6 +30,8 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   binaries:
+    # Only after the tag check and tests passed and npm has the release.
+    needs: npm
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

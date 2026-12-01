@@ -7,7 +7,7 @@ Post and schedule to X, LinkedIn and more from your terminal, your CI or your co
 
 - One command to post now, at a time, or in your next posting slot
 - `--json` on every command and stable exit codes, for scripts, CI and AI agents
-- Safe to re-run: an idempotency key means a retried job never posts twice
+- Safe to re-run: with `--idempotency-key`, a retried job never posts twice
 - Images and large videos straight from disk
 
 ## Install
@@ -60,7 +60,7 @@ socialmcp post --file thread.md --thread
 ### Schedule it
 
 ```bash
-socialmcp post "Our Black Friday sale starts now" --at 2026-11-27T09:00:00Z
+socialmcp post "Our Black Friday sale starts now" --at 2027-11-26T09:00:00Z
 socialmcp post "Standup notes are up" --at "tomorrow 9am"     # also +2h, "fri 17:30"
 ```
 

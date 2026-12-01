@@ -341,6 +341,21 @@ describe('posts', () => {
     expect((await run(['posts', 'list', '--limit', '0'], { env })).code).toBe(2)
   })
 
+  it('takes values that start with a dash after a space: --from -7d, --part "-50%…"', async () => {
+    api.on('GET', '/api/v1/posts', { body: { posts: [], nextCursor: null } })
+    api.on('POST', '/api/v1/posts', { body: post() })
+    const before = Date.now()
+    const r = await run(['posts', 'list', '--from', '-7d', '--json'], { env })
+    expect(r.stderr).toBe('')
+    expect(r.code).toBe(0)
+    const from = new Date(api.seen[0].query.get('from')!).getTime()
+    expect(Math.abs(from - (before - 7 * 864e5))).toBeLessThan(10_000)
+
+    const p = await run(['post', 'Sale', '--part', '-50% off everything today'], { env })
+    expect(p.code).toBe(0)
+    expect(posts()[0].json.parts).toEqual([{ text: 'Sale' }, { text: '-50% off everything today' }])
+  })
+
   it('gets, cancels, retries and edits', async () => {
     api.on('GET', '/api/v1/posts/pst_1', { body: post({ targets: [target({ status: 'published', url: 'https://x.com/alice/status/1' })], createdVia: 'cli' }) })
     api.on('POST', '/api/v1/posts/pst_1/cancel', { body: post({ status: 'canceled' }) })
@@ -435,6 +450,41 @@ describe('open', () => {
     expect(r.code).toBe(0)
     expect(api.seen[1].json).toEqual({ path: '/app/settings' })
     expect(readFileSync(opened, 'utf8')).toBe('https://getsocialmcp.com/login/once')
+    expect(r.stdout).toContain('Opened the dashboard')
+  })
+})
+
+describe('empty lists', () => {
+  it('refuses --network "", --account "," and the like instead of meaning "default networks" or "every account"', async () => {
+    api.on('GET', '/api/v1/accounts', { body: { accounts: [account()] } })
+    for (const args of [
+      ['post', 'hi', '--network', ''],
+      ['post', 'hi', '--account', ','],
+      ['post', 'hi', '-n', ' , '],
+      ['slots', 'set', '09:00 mon-fri', '--account', ''],
+      ['slots', 'set', '--none', '--network', ','],
+      ['slots', 'next', '--account', ''],
+      ['slots', 'list', '--network', ''],
+      ['posts', 'list', '--status', ''],
+      ['accounts', 'connect', ''],
+    ]) {
+      const r = await run(args, { env })
+      expect(r.code, args.join(' ')).toBe(2)
+    }
+    expect((await run(['post', 'hi', '--network', ''], { env })).stderr).toContain('--network is empty')
+    expect(api.seen).toHaveLength(0)
+  })
+})
+
+describe('open developers', () => {
+  it('says it opened the dashboard, not a post called "developers"', async () => {
+    if (process.platform === 'win32') return // $BROWSER is split on spaces, and node lives in "Program Files"
+    api.on('POST', '/api/v1/login-links', { body: { url: 'https://getsocialmcp.com/login/once', expiresAt: '2030-01-01T00:10:00Z' } })
+    const browser = join(tempDir(), 'browser.cjs')
+    writeFileSync(browser, '')
+    const r = await run(['open', 'developers'], { env: { ...env, BROWSER: `${process.execPath} ${browser}` } })
+    expect(r.code).toBe(0)
+    expect(api.seen[0].json).toEqual({ path: '/app/settings?section=developers' })
     expect(r.stdout).toContain('Opened the dashboard')
   })
 })

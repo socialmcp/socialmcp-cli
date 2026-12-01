@@ -64,7 +64,7 @@ Where:
   -a, --account <id>      Specific account ids instead (see socialmcp accounts list)
 
 When (default: now):
-      --at <time>         ISO 8601 (2026-12-05T09:00:00Z), +2h, "tomorrow 9am", "fri 17:30".
+      --at <time>         ISO 8601 (2027-12-06T09:00:00Z), +2h, "tomorrow 9am", "fri 17:30".
                           Plain times are read in this machine's timezone (set TZ to change it)
       --next              Each account's next open posting slot
 
@@ -84,7 +84,7 @@ ${GLOBAL}
 
 Examples:
   socialmcp post "Shipped v2 today" -n x -n linkedin
-  socialmcp post --file release.md --thread --at 2026-12-05T09:00:00Z
+  socialmcp post --file release.md --thread --at 2027-12-06T09:00:00Z
   git log -1 --pretty=%B | socialmcp post - --next
   socialmcp post "New look" --image shot.png --alt "The new dashboard"`,
 

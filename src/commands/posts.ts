@@ -7,12 +7,19 @@ import { parseWhen } from '../time.js'
 
 const g = (values: Record<string, any>): Global => ({ json: !!values.json, apiKey: values['api-key'], baseUrl: values['base-url'] })
 
-/** "x,linkedin" and repeated flags → ['x', 'linkedin']. */
-export const list = (v: string[] | string | undefined): string[] =>
-  (Array.isArray(v) ? v : v ? [v] : []).flatMap((s) => s.split(',')).map((s) => s.trim()).filter(Boolean)
+/**
+ * "x,linkedin" and repeated flags → ['x', 'linkedin']. A flag that was given but names nothing (`--network ""`,
+ * `--account ,`) is a usage error: sent as nothing, it would mean "default networks" or "every account".
+ */
+export function list(v: string[] | string | undefined, flag?: string): string[] {
+  const items = (Array.isArray(v) ? v : v !== undefined ? [v] : []).flatMap((s) => s.split(',')).map((s) => s.trim()).filter(Boolean)
+  if (v !== undefined && !items.length) throw usage(`${flag ? `--${flag}` : 'The list'} is empty.`, flag ? `Leave out --${flag}, or name at least one.` : undefined)
+  return items
+}
 
 const ALIASES: Record<string, string> = { twitter: 'x', 'x.com': 'x' }
-export const networks = (v: string[] | undefined): Network[] => list(v).map((n) => (ALIASES[n.toLowerCase()] ?? n.toLowerCase()) as Network)
+export const networks = (v: string[] | undefined, flag = 'network'): Network[] =>
+  list(v, flag).map((n) => (ALIASES[n.toLowerCase()] ?? n.toLowerCase()) as Network)
 
 /** Split a thread: on lines that are just `---`, or (with none) on blank lines. */
 export function splitThread(text: string): string[] {
@@ -68,7 +75,7 @@ async function overridesFrom(values: Record<string, any>): Promise<Overrides | u
   for (const item of items) {
     const i = item.indexOf('=')
     if (i < 1) throw usage(`Can't read --override "${item}".`, 'Write network=text, e.g. --override "linkedin=A longer version" or linkedin=@notes.md')
-    const [network] = networks([item.slice(0, i)])
+    const [network] = networks([item.slice(0, i)], 'override')
     let text = item.slice(i + 1)
     if (text.startsWith('@')) text = (await readText(text.slice(1))).replace(/\s+$/, '')
     const parts = values.thread ? splitThread(text) : [text]
@@ -130,8 +137,8 @@ export async function create(args: string[]): Promise<number | void> {
   const overrides = await overridesFrom(values)
   const params: PostCreateParams = {
     ...(media.length || texts.length > 1 ? { parts: texts.map((text) => ({ text })) } : { text: texts[0] }),
-    ...(values.network ? { networks: networks(values.network) } : {}),
-    ...(values.account ? { accounts: list(values.account) } : {}),
+    ...(values.network !== undefined ? { networks: networks(values.network) } : {}),
+    ...(values.account !== undefined ? { accounts: list(values.account, 'account') } : {}),
     ...timing(values),
     ...(overrides ? { overrides } : {}),
     ...(values['idempotency-key'] ? { idempotencyKey: values['idempotency-key'] } : {}),
@@ -254,7 +261,7 @@ export async function listPosts(args: string[]): Promise<void> {
   const limit = values.limit === undefined ? (values.all ? 100 : 20) : Number(values.limit)
   if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw usage('--limit is a number from 1 to 500.')
   const params = {
-    status: list(values.status) as PostStatus[],
+    status: list(values.status, 'status') as PostStatus[],
     limit,
     from: values.from ? parseWhenLoose(values.from) : undefined,
     to: values.to ? parseWhenLoose(values.to) : undefined,
