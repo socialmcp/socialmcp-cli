@@ -23,8 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      # Needs `socialmcp` (the SDK) on npm. See RELEASING.md.
-      - run: npm ci || npm install
+      - run: scripts/ci-install.sh
         shell: bash
       - run: npm run typecheck
       - run: npm test
@@ -37,6 +36,6 @@ jobs:
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
-      - run: npm ci || npm install
+      - run: scripts/ci-install.sh
       - run: npm run build && npm run compile
       - run: SOCIALMCP_CLI_BIN=bin/linux-x64/socialmcp npx vitest run test/cli.test.ts
