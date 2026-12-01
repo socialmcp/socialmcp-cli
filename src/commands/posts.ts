@@ -107,7 +107,9 @@ async function upload(social: SocialMCP, m: MediaItem, quiet: boolean): Promise<
   const info = await stat(m.source).catch(() => null)
   if (!info?.isFile()) throw usage(`Can't find the ${m.kind} ${m.source}.`)
   if (!quiet && process.stderr.isTTY) err(c.dim(`Uploading ${m.source}…`, true))
-  return (await social.media.upload(m.source, { alt: m.alt })).id
+  // --video says it's a video, whatever the file is called (a screen recording with no extension).
+  const contentType = m.kind === 'video' ? (/\.(mov|qt)$/i.test(m.source) ? 'video/quicktime' : 'video/mp4') : undefined
+  return (await social.media.upload(m.source, { alt: m.alt, ...(contentType ? { contentType } : {}) })).id
 }
 
 const POST_OPTIONS = {

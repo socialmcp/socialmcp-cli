@@ -255,6 +255,23 @@ describe('post', () => {
     expect(posts()[0].json.parts).toEqual([{ text: 'Demo', mediaIds: ['med_v'] }])
   })
 
+  it('--video sends a file with no extension as a video, in parts', async () => {
+    api.on('POST', '/api/v1/uploads', (s, res) =>
+      send(res, 201, { id: 'upl_2', mediaId: 'med_r', size: s.json.size, partSize: 8, parts: 1, uploadUrl: `${api.origin}/up/upl_2`, expiresAt: '2030-01-01T00:00:00Z' }),
+    )
+    api.on('PUT', '/up/upl_2/parts/1', { body: { ok: true } })
+    api.on('POST', '/up/upl_2/complete', { body: { id: 'med_r', mime: 'video/mp4', size: 6, alt: null } })
+    api.on('POST', '/api/v1/posts', { body: post() })
+    const file = join(tempDir(), 'recording')
+    writeFileSync(file, 'abcdef')
+    const r = await run(['post', 'Demo', '--video', file], { env })
+    expect(r.stderr).toBe('')
+    expect(r.code).toBe(0)
+    expect(api.seen.some((s) => s.path === '/api/v1/media')).toBe(false)
+    expect(api.seen.filter((s) => s.method === 'PUT').map((s) => s.body.toString())).toEqual(['abcdef'])
+    expect(posts()[0].json.parts).toEqual([{ text: 'Demo', mediaIds: ['med_r'] }])
+  })
+
   it('--dry-run shows the request, sends nothing and needs no key', async () => {
     const r = await run(['post', 'Hello', '-n', 'x', '--at', '2030-01-05T09:00:00Z', '--image', 'shot.png', '--alt', 'A shot', '--dry-run'])
     expect(r.code).toBe(0)
