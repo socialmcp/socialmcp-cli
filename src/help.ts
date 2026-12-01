@@ -88,7 +88,7 @@ Examples:
   git log -1 --pretty=%B | socialmcp post - --next
   socialmcp post "New look" --image shot.png --alt "The new dashboard"`,
 
-  'posts list': `Your posts, newest first (earliest first with --from).
+  'posts list': `Your posts, newest first (earliest first with --from, least recently changed first with --updated-since).
 
 Usage: socialmcp posts list [flags]
 
@@ -96,6 +96,7 @@ Usage: socialmcp posts list [flags]
   -L, --limit <n>     How many (1-500, default 20)
       --from <time>   Posts scheduled from this time (ISO, today, yesterday, -7d, tomorrow 9am…)
       --to <time>     …up to this time
+      --updated-since <time>  Posts that changed (published, failed, edited…) at or after this time
       --cursor <c>    The next page (printed under the list, or nextCursor in --json)
       --all           Every page
 

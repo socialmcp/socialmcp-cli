@@ -272,6 +272,38 @@ describe('post', () => {
     expect(posts()[0].json.parts).toEqual([{ text: 'Demo', mediaIds: ['med_r'] }])
   })
 
+  it('refuses an empty file and an upload link that does not fit, before posting anything', async () => {
+    const dir = tempDir()
+    writeFileSync(join(dir, 'empty.mp4'), '')
+    const empty = await run(['post', 'Demo', '--video', join(dir, 'empty.mp4')], { env })
+    expect(empty.code).not.toBe(0)
+    expect(empty.stderr).toContain('empty.mp4 is empty')
+    expect(api.seen).toHaveLength(0)
+
+    api.on('POST', '/api/v1/uploads', { status: 201, body: { id: 'upl_9', mediaId: 'med_9', size: 999, partSize: 4, parts: 1, uploadUrl: `${api.origin}/up/upl_9`, expiresAt: 'z' } })
+    writeFileSync(join(dir, 'demo.mp4'), '0123456789')
+    const misfit = await run(['post', 'Demo', '--video', join(dir, 'demo.mp4')], { env })
+    expect(misfit.code).not.toBe(0)
+    expect(misfit.stderr).toContain("doesn't fit this file (10 bytes)")
+    expect(api.seen.map((s) => `${s.method} ${s.path}`)).toEqual(['POST /api/v1/uploads'])
+  })
+
+  it('--image with a generic-looking file still goes by its extension: a .mp4 is sent as a video', async () => {
+    api.on('POST', '/api/v1/uploads', (s, res) =>
+      send(res, 201, { id: 'upl_8', mediaId: 'med_8', size: s.json.size, partSize: 8, parts: 1, uploadUrl: `${api.origin}/up/upl_8`, expiresAt: 'z' }),
+    )
+    api.on('PUT', '/up/upl_8/parts/1', { body: {} })
+    api.on('POST', '/up/upl_8/complete', { body: { id: 'med_8', mime: 'video/mp4', size: 4, alt: null } })
+    api.on('POST', '/api/v1/posts', { body: post() })
+    const file = join(tempDir(), 'clip.mp4')
+    writeFileSync(file, 'abcd')
+    const r = await run(['post', 'Demo', '--image', file], { env })
+    expect(r.stderr).toBe('')
+    expect(r.code).toBe(0)
+    expect(api.seen.some((s) => s.path === '/api/v1/media')).toBe(false)
+    expect(posts()[0].json.parts).toEqual([{ text: 'Demo', mediaIds: ['med_8'] }])
+  })
+
   it('--dry-run shows the request, sends nothing and needs no key', async () => {
     const r = await run(['post', 'Hello', '-n', 'x', '--at', '2030-01-05T09:00:00Z', '--image', 'shot.png', '--alt', 'A shot', '--dry-run'])
     expect(r.code).toBe(0)
@@ -356,6 +388,36 @@ describe('posts', () => {
     expect(JSON.parse(all.stdout).posts.map((p: { id: string }) => p.id)).toEqual(['pst_1', 'pst_2'])
     expect(api.seen[2].query.get('cursor')).toBe('c2')
     expect((await run(['posts', 'list', '--limit', '0'], { env })).code).toBe(2)
+  })
+
+  it('--updated-since lists posts changed since a time, read like --from, on every page with --all', async () => {
+    api.on('GET', '/api/v1/posts', (s, res) =>
+      send(res, 200, s.query.get('cursor')
+        ? { posts: [post({ id: 'pst_late', status: 'published', updatedAt: '2030-01-01T11:00:00.000Z' })], nextCursor: '' }
+        : { posts: [post({ id: 'pst_fail', status: 'failed', updatedAt: '2030-01-01T10:00:00.000Z' })], nextCursor: 'c2' }),
+    )
+    const before = Date.now()
+    const r = await run(['posts', 'list', '--updated-since', '-2h', '--status', 'published,failed', '--all', '--json'], { env })
+    expect(r.stderr).toBe('')
+    expect(r.code).toBe(0)
+    expect(JSON.parse(r.stdout).posts.map((p: { id: string; updatedAt: string }) => `${p.id}@${p.updatedAt}`)).toEqual([
+      'pst_fail@2030-01-01T10:00:00.000Z',
+      'pst_late@2030-01-01T11:00:00.000Z',
+    ])
+    const since = api.seen.map((s) => s.query.get('updatedSince'))
+    expect(since[0]).toBe(since[1])
+    expect(Math.abs(new Date(since[0]!).getTime() - (before - 2 * 36e5))).toBeLessThan(10_000)
+    expect(api.seen[1].query.get('cursor')).toBe('c2')
+
+    // Local ISO is read in the user's time zone (TZ=Europe/Berlin here), as with --from.
+    await run(['posts', 'list', '--updated-since', '2030-01-01T10:00'], { env })
+    expect(api.seen[2].query.get('updatedSince')).toBe('2030-01-01T09:00:00.000Z')
+    const bad = await run(['posts', 'list', '--updated-since', 'whenever'], { env })
+    expect(bad.code).toBe(2)
+    expect(api.seen).toHaveLength(3)
+
+    const help = await run(['posts', 'list', '--help'], { env })
+    expect(help.stdout).toContain('--updated-since <time>')
   })
 
   it('takes values that start with a dash after a space: --from -7d, --part "-50%…"', async () => {

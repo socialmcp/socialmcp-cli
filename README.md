@@ -103,6 +103,7 @@ git log -1 --pretty=%B | socialmcp post - --next
 ```bash
 socialmcp posts list --status failed            # a table; piped, tab-separated rows
 socialmcp posts list --all --json | jq '.posts[].id'
+socialmcp posts list --updated-since -1h --status published,partial,failed --all   # what published or failed in the last hour
 socialmcp posts get pst_8f2k…
 socialmcp posts edit pst_8f2k… --text "Fixed a typo" --at "+1h"
 socialmcp posts retry pst_8f2k…
@@ -168,7 +169,7 @@ Connection errors, timeouts and 5xx are retried twice with backoff. Posting is s
 | | |
 |---|---|
 | `post <text \| ->` | Post now, `--at` a time, or `--next` slot. `--network`, `--account`, `--part`, `--thread`, `--file`, `--image`, `--video`, `--alt`, `--override`, `--idempotency-key`, `--dry-run`, `--wait`, `--quiet` |
-| `posts list` | `--status`, `--limit`, `--from`, `--to`, `--cursor`, `--all` |
+| `posts list` | `--status`, `--limit`, `--from`, `--to`, `--updated-since`, `--cursor`, `--all` |
 | `posts get \| edit \| cancel \| retry \| delete <id>` | One post |
 | `accounts list`, `accounts connect <network>` | Your connected accounts |
 | `networks` | Networks you can post to, with their limits |

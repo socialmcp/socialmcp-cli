@@ -52,8 +52,14 @@ describe.skipIf(!key)('live API', () => {
       const human = await cli('posts', 'get', created.id)
       expect(human.stdout).toContain('Made via cli')
 
+      const beforeEdit = new Date(Date.now() - 1000).toISOString()
       const edited = await cliJson('posts', 'edit', created.id, '--text', 'CLI live test, edited')
       expect(edited.parts[0].text).toBe('CLI live test, edited')
+
+      // --updated-since finds the post that just changed.
+      const changed = await cliJson('posts', 'list', '--updated-since', beforeEdit, '--all')
+      expect(changed.posts.map((p: { id: string }) => p.id)).toContain(created.id)
+      expect(changed.posts.every((p: { updatedAt: string }) => p.updatedAt >= beforeEdit)).toBe(true)
 
       const from = new Date(when.getTime() - 864e5).toISOString()
       const to = new Date(when.getTime() + 864e5).toISOString()

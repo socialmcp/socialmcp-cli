@@ -78,13 +78,9 @@ export async function resolveAuth(g: Global): Promise<{ apiKey?: string; baseUrl
   return { apiKey, baseUrl, source }
 }
 
-export const clientHeaders = {
-  'X-SocialMCP-Client': `cli/${VERSION}`,
-  'User-Agent': `socialmcp-cli/${VERSION}`,
-}
-
 export function makeClient(apiKey: string, baseUrl: string): SocialMCP {
-  return new SocialMCP({ apiKey, baseUrl, defaultHeaders: clientHeaders })
+  // Sent as X-SocialMCP-Client: cli/<version>, so posts are recorded as made with the CLI.
+  return new SocialMCP({ apiKey, baseUrl, clientInfo: { name: 'cli', version: VERSION } })
 }
 
 /** A client, or a clear "not logged in" error (exit 3). */

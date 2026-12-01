@@ -254,6 +254,7 @@ export async function listPosts(args: string[]): Promise<void> {
       limit: { type: 'string', short: 'L' },
       from: { type: 'string' },
       to: { type: 'string' },
+      'updated-since': { type: 'string' },
       cursor: { type: 'string' },
       all: { type: 'boolean' },
     },
@@ -267,6 +268,7 @@ export async function listPosts(args: string[]): Promise<void> {
     limit,
     from: values.from ? parseWhenLoose(values.from) : undefined,
     to: values.to ? parseWhenLoose(values.to) : undefined,
+    updatedSince: values['updated-since'] ? parseWhenLoose(values['updated-since']) : undefined,
   }
   const social = await client(g(values))
   let posts: Post[]
@@ -297,7 +299,7 @@ export async function listPosts(args: string[]): Promise<void> {
   if (nextCursor && process.stdout.isTTY) out(c.dim(`More: socialmcp posts list --cursor ${nextCursor} (or --all)`))
 }
 
-/** --from/--to: any time we can read, past or future. */
+/** --from/--to/--updated-since: any time we can read, past or future. */
 function parseWhenLoose(s: string): string {
   if (/^(today|yesterday)$/i.test(s.trim())) {
     const d = new Date()
