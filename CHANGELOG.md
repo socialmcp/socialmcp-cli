@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0
+
+First release.
+
+- `post`: post now, `--at` a time (ISO 8601, `+2h`, `tomorrow 9am`) or `--next` posting slot; threads from
+  `--part`, `--file` or stdin with `--thread`; images and videos (`--image`, `--video`, `--alt`); a version per
+  network with `--override`; `--idempotency-key`, `--dry-run`, `--wait`, `--quiet`.
+- `posts list | get | edit | cancel | retry | delete`.
+- `accounts list | connect`, `networks`, `slots list | set | next | open`, `open`.
+- `login` (key checked, saved 0600), `logout`, `whoami`. `SOCIALMCP_API_KEY` always works.
+- `--json` everywhere, stable exit codes, color only on a terminal (`NO_COLOR` respected).
+- npm package with provenance, standalone binaries for macOS, Linux and Windows, and a Homebrew formula.

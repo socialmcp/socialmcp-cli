@@ -1,0 +1,33 @@
+{
+  "name": "socialmcp-cli",
+  "version": "0.1.0",
+  "description": "The official SocialMCP CLI: post and schedule to X, LinkedIn and more from your terminal or CI.",
+  "keywords": ["socialmcp", "cli", "social media", "x", "twitter", "linkedin", "bluesky", "schedule posts", "github actions", "release notes"],
+  "homepage": "https://getsocialmcp.com/docs/api",
+  "repository": { "type": "git", "url": "git+https://github.com/socialmcp/socialmcp-cli.git" },
+  "bugs": "https://github.com/socialmcp/socialmcp-cli/issues",
+  "license": "MIT",
+  "author": "SocialMCP",
+  "type": "module",
+  "bin": { "socialmcp": "dist/cli.js" },
+  "files": ["dist/cli.js", "README.md", "LICENSE", "CHANGELOG.md"],
+  "engines": { "node": ">=18.18" },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "tsup && vitest run",
+    "test:live": "tsup && node --env-file=../.env.test.cli ./node_modules/vitest/vitest.mjs run test/live.test.ts",
+    "link-sdk": "npm install --no-save ../socialmcp-node",
+    "compile": "node scripts/compile.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "socialmcp": "^0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,60 @@
+name: Release
+
+# Push a tag like v0.1.0 to publish to npm (with provenance) and attach standalone binaries and the
+# Homebrew formula to a GitHub release. One-time setup and the release order are in RELEASING.md.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: The tag matches package.json
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - run: npm install -g npm@latest
+      - run: npm ci || npm install
+      - run: npm test
+      # Trusted publishing needs no token. NPM_TOKEN is only for the very first publish (see RELEASING.md).
+      - run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  binaries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+      - run: npm ci || npm install
+      - run: npm run build
+      - run: node scripts/compile.mjs --all
+      - name: Test the Linux binary
+        run: SOCIALMCP_CLI_BIN=bin/linux-x64/socialmcp npx vitest run test/cli.test.ts
+      - name: GitHub release
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes bin/*.tar.gz bin/*.zip bin/SHA256SUMS bin/socialmcp.rb
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Update the Homebrew tap
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -z "$TAP_TOKEN" ]; then echo "No HOMEBREW_TAP_TOKEN: copy socialmcp.rb from the release to socialmcp/homebrew-tap by hand."; exit 0; fi
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/socialmcp/homebrew-tap.git" tap
+          mkdir -p tap/Formula && cp bin/socialmcp.rb tap/Formula/socialmcp.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add Formula/socialmcp.rb
+          git commit -m "socialmcp ${GITHUB_REF_NAME#v}" && git push || echo "Formula unchanged"
