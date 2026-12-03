@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/socialmcp-cli.svg)](https://www.npmjs.com/package/socialmcp-cli)
 [![CI](https://github.com/socialmcp/socialmcp-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/socialmcp/socialmcp-cli/actions/workflows/ci.yml)
 
-Post and schedule to X, LinkedIn and more from your terminal, your CI or your coding agent. Write the post once; [SocialMCP](https://getsocialmcp.com) checks it fits every network, threads it where it can, and puts it on your calendar, where you can see and edit it before it goes out.
+Post and schedule to X (Twitter), LinkedIn and more from your terminal, your CI or your coding agent. Write the post once; [SocialMCP](https://getsocialmcp.com) checks it fits every network, threads it where it can, and puts it on your calendar, where you can see and edit it before it goes out.
 
 - One command to post now, at a time, or in your next posting slot
 - `--json` on every command and stable exit codes, for scripts, CI and AI agents
@@ -190,6 +190,30 @@ Connection errors, timeouts and 5xx are retried twice with backoff. Posting is s
 | `BROWSER` | What `open` and `accounts connect` use to open links |
 
 Built on the [SocialMCP Node.js SDK](https://github.com/socialmcp/socialmcp-node). Full API reference: [getsocialmcp.com/docs/api](https://getsocialmcp.com/docs/api).
+
+## Common questions
+
+**Do I need my own X or LinkedIn developer app?**
+No. You connect your accounts in [SocialMCP](https://getsocialmcp.com) once, with each network's normal sign-in, and the CLI posts to all of them with one SocialMCP API key. No developer accounts, app reviews or tokens to refresh.
+
+**Which networks can I post to?**
+X (Twitter), LinkedIn and Bluesky today, with more on the way. The API's networks list gives each one's character limit, thread support and images per post.
+
+**What if a post is too long for one network?**
+SocialMCP checks every part against each network's limits before it accepts the post, and the error says which network and part, and by how much. A post written in parts goes out as a thread where the network has threads, and as one post where it doesn't.
+
+**Can I see or change a post before it goes out?**
+Yes. Scheduled posts appear on your SocialMCP calendar, where you can edit, reschedule or cancel them, and the CLI can do the same from your terminal or CI.
+
+**Is it free?**
+You can start free, no card needed. Paid plans are on the [pricing page](https://getsocialmcp.com/pricing).
+
+**Can an AI agent post for me instead?**
+Yes. Claude, ChatGPT, Cursor and other agents connect to the same account through the [SocialMCP MCP server](https://getsocialmcp.com/docs/mcp), so posts from your agent and from your terminal or CI land on one calendar.
+
+## Also available
+
+[Node.js](https://github.com/socialmcp/socialmcp-node) · [Python](https://github.com/socialmcp/socialmcp-python) · [Go](https://github.com/socialmcp/socialmcp-go) · [PHP](https://github.com/socialmcp/socialmcp-php) · [Ruby](https://github.com/socialmcp/socialmcp-ruby) · [Java](https://github.com/socialmcp/socialmcp-java) · [.NET](https://github.com/socialmcp/socialmcp-dotnet) · [Rust](https://github.com/socialmcp/socialmcp-rust) · [n8n](https://github.com/socialmcp/n8n-nodes-socialmcp) · [Make](https://github.com/socialmcp/socialmcp-make) · [MCP server for AI agents](https://getsocialmcp.com/docs/mcp)
 
 ## License
 
