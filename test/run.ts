@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** The built CLI, exactly what `npm i -g socialmcp-cli` puts on the PATH. */
+/** The built CLI, exactly what `npm i -g @socialmcp/cli` puts on the PATH. */
 export const CLI = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
 /** Set to a standalone binary (bin/<platform>/socialmcp) to run the same tests against it. */
 const BIN = process.env.SOCIALMCP_CLI_BIN

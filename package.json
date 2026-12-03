@@ -1,5 +1,5 @@
 {
-  "name": "socialmcp-cli",
+  "name": "@socialmcp/cli",
   "version": "0.1.0",
   "description": "The official SocialMCP CLI: post and schedule to X, LinkedIn and more from your terminal or CI.",
   "keywords": ["socialmcp", "cli", "social media", "x", "twitter", "linkedin", "bluesky", "schedule posts", "github actions", "release notes"],
@@ -22,7 +22,7 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "socialmcp": "^0.1.0"
+    "@socialmcp/sdk": "^0.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

@@ -1,4 +1,4 @@
-import type { Account, Link, SocialMCP } from 'socialmcp'
+import type { Account, Link, SocialMCP } from '@socialmcp/sdk'
 import { type Global, client, openBrowser, parse } from '../context.js'
 import { usage } from '../errors.js'
 import { accountLabel, c, err, json, networkName, out, relative, status, success, table, when } from '../output.js'

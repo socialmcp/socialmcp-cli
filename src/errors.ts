@@ -1,4 +1,4 @@
-import { APIConnectionError, APIError, SocialMCPError } from 'socialmcp'
+import { APIConnectionError, APIError, SocialMCPError } from '@socialmcp/sdk'
 import { c, err } from './output.js'
 
 /** Exit codes. Stable: scripts and agents may branch on them. Documented in the README. */

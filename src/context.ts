@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { parseArgs, type ParseArgsConfig } from 'node:util'
-import { SocialMCP } from 'socialmcp'
+import { SocialMCP } from '@socialmcp/sdk'
 import { readConfig } from './config.js'
 import { CliError, EXIT, usage } from './errors.js'
 import { VERSION } from './version.js'

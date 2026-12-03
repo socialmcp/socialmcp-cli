@@ -1,6 +1,6 @@
 # SocialMCP CLI
 
-[![npm](https://img.shields.io/npm/v/socialmcp-cli.svg)](https://www.npmjs.com/package/socialmcp-cli)
+[![npm](https://img.shields.io/npm/v/@socialmcp/cli.svg)](https://www.npmjs.com/package/@socialmcp/cli)
 [![CI](https://github.com/socialmcp/socialmcp-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/socialmcp/socialmcp-cli/actions/workflows/ci.yml)
 
 Post and schedule to X (Twitter), LinkedIn and more from your terminal, your CI or your coding agent. Write the post once; [SocialMCP](https://getsocialmcp.com) checks it fits every network, threads it where it can, and puts it on your calendar, where you can see and edit it before it goes out.
@@ -13,7 +13,7 @@ Post and schedule to X (Twitter), LinkedIn and more from your terminal, your CI 
 ## Install
 
 ```bash
-npm install -g socialmcp-cli      # Node 18+
+npm install -g @socialmcp/cli      # Node 18+
 brew install socialmcp/tap/socialmcp
 ```
 
@@ -133,7 +133,7 @@ jobs:
           URL: ${{ github.event.release.html_url }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          npx -y socialmcp-cli@0 post "$NAME is out 🎉 $URL" \
+          npx -y @socialmcp/cli@0 post "$NAME is out 🎉 $URL" \
             --network x,linkedin \
             --idempotency-key "release-$TAG" \
             --wait

@@ -1,4 +1,4 @@
-import type { PostingTime, Weekday } from 'socialmcp'
+import type { PostingTime, Weekday } from '@socialmcp/sdk'
 import { usage } from './errors.js'
 
 export const WEEK: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']

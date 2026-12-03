@@ -1,4 +1,4 @@
-import { AuthenticationError } from 'socialmcp'
+import { AuthenticationError } from '@socialmcp/sdk'
 import { clearConfig, configPath, readConfig, writeConfig } from '../config.js'
 import { DEFAULT_BASE_URL, KEYS_URL, client, makeClient, parse, promptHidden, readStdin, resolveAuth } from '../context.js'
 import { CliError, EXIT, usage } from '../errors.js'

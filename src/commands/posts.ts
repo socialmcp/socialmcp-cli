@@ -1,5 +1,5 @@
 import { readFile, stat } from 'node:fs/promises'
-import type { CreatedPost, Network, Overrides, Part, Post, PostCreateParams, PostStatus, PostUpdateParams, SocialMCP } from 'socialmcp'
+import type { CreatedPost, Network, Overrides, Part, Post, PostCreateParams, PostStatus, PostUpdateParams, SocialMCP } from '@socialmcp/sdk'
 import { type Global, client, confirm, parse, readStdin } from '../context.js'
 import { CliError, EXIT, usage } from '../errors.js'
 import { c, err, json, networkName, out, relative, status, success, table, targetLabel, when } from '../output.js'
