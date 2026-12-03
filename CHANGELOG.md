@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Now `@socialmcp/cli` on npm (install with `npm i -g @socialmcp/cli`), using `@socialmcp/sdk`. The command is still `socialmcp`.
+- Published from GitHub with provenance.
+
 ## 0.1.0
 
 First release.
