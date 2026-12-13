@@ -1,5 +1,5 @@
 import { readFile, stat } from 'node:fs/promises'
-import type { CreatedPost, Network, Overrides, Part, Post, PostCreateParams, PostStatus, PostUpdateParams, SocialMCP } from '@socialmcp/sdk'
+import type { Article, CreatedPost, Network, Overrides, Part, Post, PostCreateParams, PostStatus, PostUpdateParams, SocialMCP } from '@socialmcp/sdk'
 import { type Global, client, confirm, parse, readStdin } from '../context.js'
 import { CliError, EXIT, usage } from '../errors.js'
 import { c, err, json, networkName, out, relative, status, success, table, targetLabel, when } from '../output.js'
@@ -90,6 +90,28 @@ interface MediaItem {
   alt?: string
 }
 
+/**
+ * --article "Title" makes the post an X Article: the text is its body in Markdown. An Article is one part, and
+ * its images are written in the text, so the flags that build threads or attach media don't go with it.
+ */
+function articleFrom(values: Record<string, any>, texts: string[] | undefined, media: MediaItem[] = []): { title: string; cover?: string } | undefined {
+  const title = values.article as string | undefined
+  if (title === undefined) {
+    if (values.cover !== undefined) throw usage('--cover is the cover image of an Article.', 'Add --article "Its title", or use --image for a post.')
+    return undefined
+  }
+  if (!title.trim()) throw usage('--article is empty.', 'Give the Article its title: --article "How we cut our build time in half".')
+  if (values.thread || (texts && texts.length > 1)) throw usage('An Article is one piece of text, not a thread.', 'Leave out --thread and --part.')
+  if (media.length) throw usage('An Article takes a --cover, not --image or --video.', 'Images in the text are written in Markdown: ![What it shows](media id).')
+  return { title: title.trim(), ...(values.cover !== undefined ? { cover: values.cover } : {}) }
+}
+
+/** The Article as the API takes it: a cover given as a file or link is uploaded first, and its id sent. */
+async function uploadCover(social: SocialMCP, article: { title: string; cover?: string }, quiet: boolean): Promise<Article> {
+  if (article.cover === undefined) return { title: article.title }
+  return { title: article.title, cover: await upload(social, { kind: 'image', source: article.cover }, quiet) }
+}
+
 function mediaFrom(parsed: { values: Record<string, any>; tokens: { kind: string; name?: string; value?: string }[] }): MediaItem[] {
   const items: MediaItem[] = parsed.tokens
     .filter((t) => t.kind === 'option' && (t.name === 'image' || t.name === 'video'))
@@ -124,6 +146,8 @@ const POST_OPTIONS = {
   video: { type: 'string', multiple: true },
   alt: { type: 'string', multiple: true },
   override: { type: 'string', multiple: true },
+  article: { type: 'string' },
+  cover: { type: 'string' },
   'idempotency-key': { type: 'string' },
   'dry-run': { type: 'boolean' },
   wait: { type: 'boolean', short: 'w' },
@@ -137,8 +161,10 @@ export async function create(args: string[]): Promise<number | void> {
   const texts = (await collectParts(values, positionals, true))!
   const media = mediaFrom(parsed)
   const overrides = await overridesFrom(values)
+  const article = articleFrom(values, texts, media)
   const params: PostCreateParams = {
     ...(media.length || texts.length > 1 ? { parts: texts.map((text) => ({ text })) } : { text: texts[0] }),
+    ...(article ? { article: { title: article.title } } : {}),
     ...(values.network !== undefined ? { networks: networks(values.network) } : {}),
     ...(values.account !== undefined ? { accounts: list(values.account, 'account') } : {}),
     ...timing(values),
@@ -152,6 +178,7 @@ export async function create(args: string[]): Promise<number | void> {
       ...(media.length
         ? { parts: params.parts!.map((p, i) => (i === 0 ? { ...p, mediaIds: media.map((m) => `<${m.kind}: ${m.source}${m.alt ? ` (alt: ${m.alt})` : ''}>`) } : p)) }
         : {}),
+      ...(article?.cover !== undefined ? { article: { title: article.title, cover: `<image: ${article.cover}>` } } : {}),
       idempotencyKey: params.idempotencyKey ?? '<generated>',
     }
     if (values.json) return json({ dryRun: true, method: 'POST', path: '/posts', body })
@@ -165,6 +192,7 @@ export async function create(args: string[]): Promise<number | void> {
     for (const m of media) ids.push(await upload(social, m, !!values.quiet || !!values.json))
     params.parts![0].mediaIds = ids
   }
+  if (article) params.article = await uploadCover(social, article, !!values.quiet || !!values.json)
 
   let created: CreatedPost = await social.posts.create(params)
   const all: Post[] = [created, ...(created.alsoCreated ?? [])]
@@ -218,7 +246,7 @@ function printTargets(p: Post): void {
 
 /** Full view of one post. */
 function printPost(p: Post): void {
-  const kind = p.kind === 'thread' ? `thread, ${p.parts.length} parts` : 'post'
+  const kind = p.kind === 'thread' ? `thread, ${p.parts.length} parts` : p.kind === 'article' ? 'article' : 'post'
   out(`${c.bold(p.id)}  ${status(p.status)}  ${c.dim(kind)}`)
   const at = p.publishedAt ?? p.scheduledAt
   out(`${p.publishedAt ? 'Posted   ' : 'When     '}${when(at)} ${c.dim(`(${relative(at)})`)}${p.slotAt ? c.dim(' · posting slot') : ''}`)
@@ -228,6 +256,7 @@ function printPost(p: Post): void {
   out()
   p.parts.forEach((part, i) => {
     if (p.parts.length > 1) out(c.dim(`[${i + 1}/${p.parts.length}]`))
+    if (part.article) out(`${c.bold(part.article.title)}${part.article.cover ? c.dim(`  cover: ${part.article.cover}`) : ''}\n`)
     out(part.text)
     if (part.mediaIds?.length) out(c.dim(`media: ${part.mediaIds.join(', ')}`))
     if (i < p.parts.length - 1) out()
@@ -360,20 +389,27 @@ export async function editPost(args: string[]): Promise<void> {
       at: { type: 'string' },
       next: { type: 'boolean' },
       override: { type: 'string', multiple: true },
+      article: { type: 'string' },
+      cover: { type: 'string' },
     },
     'posts edit',
   )
   const postId = id(positionals, 'edit')
   if (values.text !== undefined && values.file) throw usage('Give --text or --file, not both.')
   const texts = await collectParts(values, values.text !== undefined ? [values.text] : [], false)
+  // New text alone keeps an Article's title and cover. A new title or cover is sent with the text it belongs to.
+  const article = articleFrom(values, texts)
+  if (article && !texts) throw usage("An Article's title and cover are sent with its text.", 'Add --text or --file with the Article.')
   const patch: PostUpdateParams = {
-    ...(texts ? (texts.length > 1 ? { parts: texts.map((text) => ({ text })) } : { text: texts[0] }) : {}),
+    ...(texts ? (texts.length > 1 || article ? { parts: texts.map((text) => ({ text })) } : { text: texts[0] }) : {}),
     ...timing(values),
   }
   const overrides = await overridesFrom(values)
   if (overrides) patch.overrides = overrides
-  if (!Object.keys(patch).length) throw usage('Nothing to change.', 'Pass --text, --file, --part, --at, --next or --override.')
-  const post = await (await client(g(values))).posts.update(postId, patch)
+  if (!Object.keys(patch).length) throw usage('Nothing to change.', 'Pass --text, --file, --part, --article, --at, --next or --override.')
+  const social = await client(g(values))
+  if (article) patch.parts![0].article = await uploadCover(social, article, !!values.json)
+  const post = await social.posts.update(postId, patch)
   if (values.json) return json(post)
   success(`Updated ${post.id}: ${status(post.status)} for ${when(post.scheduledAt)} ${c.dim(`(${relative(post.scheduledAt)})`)}`)
 }

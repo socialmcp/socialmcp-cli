@@ -73,6 +73,11 @@ Media (on the first part):
       --video <path|url>  Add a video (MP4 or MOV, up to 1 GB; sent in parts straight from disk)
       --alt <text>        Describe each image or video, in the order given
 
+X Article (long-form, on X accounts with X Premium):
+      --article <title>   Publish the text as an Article with this title. The text is Markdown: headings,
+                          bold, lists, quotes, code blocks, tables
+      --cover <path|url>  Its cover image
+
 Other:
       --idempotency-key <key>  Send the same key again and you get the first post back, not a second one.
                                One is generated per run when you don't pass it
@@ -86,7 +91,8 @@ Examples:
   socialmcp post "Shipped v2 today" -n x -n linkedin
   socialmcp post --file release.md --thread --at 2027-12-06T09:00:00Z
   git log -1 --pretty=%B | socialmcp post - --next
-  socialmcp post "New look" --image shot.png --alt "The new dashboard"`,
+  socialmcp post "New look" --image shot.png --alt "The new dashboard"
+  socialmcp post --file build-times.md --article "How we cut our build time in half" --cover cover.png -n x`,
 
   'posts list': `Your posts, newest first (earliest first with --from, least recently changed first with --updated-since).
 
@@ -121,6 +127,8 @@ Usage: socialmcp posts edit <id> [flags]
       --at <time>         New time (see socialmcp post --help)
       --next              Move it to the next posting slot open on all its accounts
       --override <n=text> A network's own version
+      --article <title>   An X Article's new title, with its new text (new text alone keeps the title and cover)
+      --cover <path|url>  Its new cover image
 
 ${GLOBAL}`,
 

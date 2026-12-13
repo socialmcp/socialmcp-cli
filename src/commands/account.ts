@@ -25,8 +25,8 @@ export async function listNetworks(args: string[]): Promise<void> {
   const nets = await (await client(g(values))).networks.list()
   if (values.json) return json(nets)
   table(
-    ['id', 'name', 'characters', 'threads', 'images'],
-    nets.map((n) => [n.id, n.name, String(n.characterLimit), n.threads ? 'yes' : 'no', String(n.maxImages)]),
+    ['id', 'name', 'characters', 'threads', 'images', 'articles'],
+    nets.map((n) => [n.id, n.name, String(n.characterLimit), n.threads ? 'yes' : 'no', String(n.maxImages), n.articles ? 'yes' : 'no']),
   )
 }
 

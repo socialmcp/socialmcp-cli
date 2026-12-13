@@ -320,6 +320,44 @@ describe('post', () => {
     expect(r.stderr).toContain('nothing was sent')
   })
 
+  it('--article publishes the text as an X Article: Markdown from a file, the title, and the cover uploaded first', async () => {
+    const dir = tempDir()
+    const body = '## The problem\n\nOur CI took **22 minutes**.\n\n- Cache the dependencies\n- Split the test suite'
+    writeFileSync(join(dir, 'build-times.md'), `${body}\n`)
+    writeFileSync(join(dir, 'cover.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+    api.on('POST', '/api/v1/media', { status: 201, body: { id: 'med_cover', mime: 'image/png', size: 4, alt: null } })
+    api.on('POST', '/api/v1/posts', { status: 201, body: post({ kind: 'article', targets: [target()] }) })
+
+    const title = 'How we cut our build time in half'
+    const r = await run(['post', '--file', join(dir, 'build-times.md'), '--article', title, '--cover', join(dir, 'cover.png'), '-n', 'x'], { env })
+    expect(r.stderr).toBe('')
+    expect(r.code).toBe(0)
+    expect(api.seen.map((s) => `${s.method} ${s.path}`)).toEqual(['POST /api/v1/media', 'POST /api/v1/posts'])
+    expect(posts()[0].json).toEqual({ text: body, article: { title, cover: 'med_cover' }, networks: ['x'], idempotencyKey: expect.any(String) })
+
+    // No cover: just the title beside the text.
+    await run(['post', '# Hello', '--article', 'Short one'], { env })
+    expect(posts()[1].json).toEqual({ text: '# Hello', article: { title: 'Short one' }, idempotencyKey: expect.any(String) })
+
+    const dry = await run(['post', '# Hello', '--article', 'Short one', '--cover', 'cover.png', '--dry-run'])
+    expect(JSON.parse(dry.stdout).body).toEqual({ text: '# Hello', article: { title: 'Short one', cover: '<image: cover.png>' }, idempotencyKey: '<generated>' })
+  })
+
+  it('refuses an Article that is a thread, has --image, or a --cover with no --article, before sending anything', async () => {
+    for (const args of [
+      ['post', 'One', '--part', 'Two', '--article', 'T'],
+      ['post', 'One\n\nTwo', '--thread', '--article', 'T'],
+      ['post', 'One', '--article', 'T', '--image', 'shot.png'],
+      ['post', 'One', '--cover', 'cover.png'],
+      ['post', 'One', '--article', ' '],
+      ['posts', 'edit', 'pst_1', '--article', 'New title'],
+    ]) {
+      const r = await run(args, { env })
+      expect(r.code, args.join(' ')).toBe(2)
+    }
+    expect(api.seen).toEqual([])
+  })
+
   it('--json prints the API response; --quiet prints only the id', async () => {
     const body = post({ id: 'pst_json', createdVia: 'cli', alsoCreated: [post({ id: 'pst_split' })] })
     api.on('POST', '/api/v1/posts', { body })
@@ -443,6 +481,7 @@ describe('posts', () => {
 
     const get = await run(['posts', 'get', 'pst_1'], { env })
     expect(get.stdout).toContain('https://x.com/alice/status/1')
+    expect(get.stdout).not.toContain('article')
     expect(get.stdout).toContain('Made via cli')
     expect((await run(['posts', 'cancel', 'pst_1'], { env })).stdout).toContain('Canceled pst_1')
     expect((await run(['posts', 'retry', 'pst_1'], { env })).stdout).toContain('Retrying pst_1 on X @alice')
@@ -452,7 +491,19 @@ describe('posts', () => {
     const patches = api.seen.filter((s) => s.method === 'PATCH').map((s) => s.json)
     expect(patches).toEqual([{ text: 'Fixed a typo', scheduledAt: '2030-02-01T10:00:00.000Z' }, { postingTime: 'next' }])
     expect((await run(['posts', 'edit', 'pst_1'], { env })).code).toBe(2)
+
+    // An Article: its new title goes on the part, beside the new text.
+    await run(['posts', 'edit', 'pst_1', '--text', '# Shorter', '--article', 'A new title'], { env })
+    expect(api.seen.filter((s) => s.method === 'PATCH').at(-1)!.json).toEqual({ parts: [{ text: '# Shorter', article: { title: 'A new title' } }] })
     expect((await run(['posts', 'get'], { env })).code).toBe(2)
+  })
+
+  it('shows an Article with its title', async () => {
+    const part = { text: '## The problem', article: { title: 'How we cut our build time in half', cover: 'med_cover' }, mediaIds: ['med_cover'] }
+    api.on('GET', '/api/v1/posts/pst_1', { body: post({ kind: 'article', parts: [part], targets: [target({ parts: [part] })] }) })
+    const get = await run(['posts', 'get', 'pst_1'], { env })
+    expect(get.stdout).toContain('pst_1  scheduled  article')
+    expect(get.stdout).toContain('How we cut our build time in half  cover: med_cover\n\n## The problem')
   })
 
   it('delete asks first: without a terminal it needs --yes; --from-networks deletes the live copies too', async () => {
@@ -476,9 +527,9 @@ describe('posts', () => {
 describe('accounts, networks and posting slots', () => {
   it('lists accounts and networks', async () => {
     api.on('GET', '/api/v1/accounts', { body: { accounts: [account({ postingTimes: [{ time: '09:00', days: ['mon', 'tue', 'wed', 'thu', 'fri'] }] })] } })
-    api.on('GET', '/api/v1/networks', { body: { networks: [{ id: 'x', name: 'X', characterLimit: 280, threads: true, maxImages: 4 }] } })
+    api.on('GET', '/api/v1/networks', { body: { networks: [{ id: 'x', name: 'X', characterLimit: 280, threads: true, maxImages: 4, documents: false, articles: true }] } })
     expect((await run(['accounts', 'list'], { env })).stdout).toBe('acc_x\tX\t@alice\tactive\t09:00 mon-fri\n')
-    expect((await run(['networks'], { env })).stdout).toBe('x\tX\t280\tyes\t4\n')
+    expect((await run(['networks'], { env })).stdout).toBe('x\tX\t280\tyes\t4\tyes\n')
     expect(JSON.parse((await run(['accounts', 'ls', '--json'], { env })).stdout)[0].id).toBe('acc_x')
   })
 

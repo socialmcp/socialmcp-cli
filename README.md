@@ -85,6 +85,16 @@ socialmcp post "A 30-second demo" --video demo.mp4 --alt "Switching to dark mode
 
 Images are JPG, PNG, WebP or GIF up to 5 MB; videos MP4 or MOV up to 1 GB, sent in parts straight from disk. An `https://` link works in place of a path.
 
+### An X Article
+
+A long-form post with a title, written in Markdown: headings, bold, lists, quotes, code blocks and tables. Articles go to X only, on accounts with X Premium.
+
+```bash
+socialmcp post --file build-times.md --article "How we cut our build time in half" --cover cover.png -n x
+```
+
+`--cover` is optional: a file or an https link. `socialmcp networks` shows which networks have Articles.
+
 ### A version per network
 
 ```bash
@@ -168,7 +178,7 @@ Connection errors, timeouts and 5xx are retried twice with backoff. Posting is s
 
 | | |
 |---|---|
-| `post <text \| ->` | Post now, `--at` a time, or `--next` slot. `--network`, `--account`, `--part`, `--thread`, `--file`, `--image`, `--video`, `--alt`, `--override`, `--idempotency-key`, `--dry-run`, `--wait`, `--quiet` |
+| `post <text \| ->` | Post now, `--at` a time, or `--next` slot. `--network`, `--account`, `--part`, `--thread`, `--file`, `--image`, `--video`, `--alt`, `--override`, `--article`, `--cover`, `--idempotency-key`, `--dry-run`, `--wait`, `--quiet` |
 | `posts list` | `--status`, `--limit`, `--from`, `--to`, `--updated-since`, `--cursor`, `--all` |
 | `posts get \| edit \| cancel \| retry \| delete <id>` | One post |
 | `accounts list`, `accounts connect <network>` | Your connected accounts |
